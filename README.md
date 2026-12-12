@@ -9,8 +9,12 @@ This project can be used to serve demo posts/articles to a frontend Angular proj
 **[ang18SlugSupportBlog2](https://github.com/zzpzaf/ang18SlugSupportBlog2)**
 
 
-Read more at my post: 
-# "Search Engine Oprimization (SEO) for your Angular SSR blog site project"
+Read more at my related repos and/or posts: 
+---
+* **[docker-compose-net2](docker-compose-net2)**
+* **[angular20.0.0-SSR-SEO-SupportBlog2](https://github.com/zzpzaf/angular20.0.0-SSR-SEO-SupportBlog2)**
+* **[blogbackdemo4](https://github.com/zzpzaf/blogbackdemo4)**
+---
 * **[Medium](https://medium.com/@zzpzaf.se)**
 * **[DevXperiences](https://www.devxperiences.com/developers-posts/)** 
 
