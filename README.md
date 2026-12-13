@@ -6,7 +6,7 @@ The repo is based on the previous repo: [blogbackdemo3](https://github.com/zzpza
 
 
 This project can be used to serve demo posts/articles to a frontend Angular project:
-**[ang18SlugSupportBlog2](https://github.com/zzpzaf/ang18SlugSupportBlog2)**
+**[angular20.0.0-SSR-SEO-SupportBlog2](https://github.com/zzpzaf/angular20.0.0-SSR-SEO-SupportBlog2)**
 
 
 Read more at my related repos and/or posts: 
