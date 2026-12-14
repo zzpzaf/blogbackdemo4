@@ -8,6 +8,11 @@ The repo is based on the previous repo: [blogbackdemo3](https://github.com/zzpza
 This project can be used to serve demo posts/articles to a frontend Angular project:
 **[angular20.0.0-SSR-SEO-SupportBlog2](https://github.com/zzpzaf/angular20.0.0-SSR-SEO-SupportBlog2)**
 
+#### Configuration note about .env.
+You need to setup/create a .env file on your own and set the value (your password) to the SPRING_DATASOURCE_PASSWORD variable/property.
+[See the .env.example file]
+
+---
 
 Read more at my related repos and/or posts: 
 ---
