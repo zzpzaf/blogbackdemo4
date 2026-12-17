@@ -1,8 +1,13 @@
 package com.zzpzaf.se.blogbackdemo4;
 
+// 261217 - Error handling (architecture §6.9): the try/catch blocks that returned 500 without a log
+//          line are removed; a database error now goes to ApiExceptionHandler (409/400/500 and a
+//          log line). The single-item GETs answer 404 when the repository returns null (before:
+//          200 with an empty object). PATCH answers 404 for an unknown articleUUID (before: 501).
+//          Lists still answer 404 when they are empty (the frontend expects it, backlog B5).
+
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
-import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
@@ -33,18 +38,12 @@ public class PostsController {
     
     @GetMapping("/categories")
     public ResponseEntity<List<Category>> getCategories() {
-        logger.info("PostsController - Categories");
-        List<Category> returnCategoriesList = new ArrayList<>();
-        try {
-            returnCategoriesList = postsRepository.getCategories();
-            if (returnCategoriesList.size() > 0) {
-                return new ResponseEntity<>(returnCategoriesList, HttpStatus.OK);
-            } else {
-                return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
-            }
-        } catch (Exception e) {
-            // logger.info(">===>> PostsController /categories ERRORs: " + e.getMessage());
-            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        logger.debug("PostsController - Categories");
+        List<Category> returnCategoriesList = postsRepository.getCategories();
+        if (returnCategoriesList.size() > 0) {
+            return new ResponseEntity<>(returnCategoriesList, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
         }
     }
    
@@ -62,19 +61,12 @@ public class PostsController {
 
     @GetMapping("/contenttypes")
     public ResponseEntity<List<com.zzpzaf.se.blogbackdemo4.dbObjects.ContentType>> getContentTypes() {
-        logger.info("PostsController - Content Types");
-        List<ContentType> returnContentTypesList = new ArrayList<>();
-        try {
-            returnContentTypesList = postsRepository.getContentTypes();
-            // logger.info(returnCategoriesList);
-            if (returnContentTypesList.size() > 0) {
-                return new ResponseEntity<>(returnContentTypesList, HttpStatus.OK);
-            } else {
-                return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
-            }
-        } catch (Exception e) {
-            // logger.info(">===>> PostsController /contentTypes ERRORs: " + e.getMessage());
-            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        logger.debug("PostsController - Content Types");
+        List<ContentType> returnContentTypesList = postsRepository.getContentTypes();
+        if (returnContentTypesList.size() > 0) {
+            return new ResponseEntity<>(returnContentTypesList, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
         }
     }
 
@@ -95,35 +87,21 @@ public class PostsController {
 
     @GetMapping("/articles")
     public ResponseEntity<List<Article>> getArticles() {
-        List<Article> returnArticlesList = new ArrayList<>();
-        try {
-            returnArticlesList = postsRepository.getArticles();
-            // logger.info(returnCategoriesList);
-            if (returnArticlesList.size() > 0) {
-                return new ResponseEntity<>(returnArticlesList, HttpStatus.OK);
-            } else {
-                return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
-            }
-        } catch (Exception e) {
-            // logger.info(">===>> PostsController /articles ERRORs: " + e.getMessage());
-            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        List<Article> returnArticlesList = postsRepository.getArticles();
+        if (returnArticlesList.size() > 0) {
+            return new ResponseEntity<>(returnArticlesList, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
         }
     }
 
     @GetMapping("/articles"+ "/categoryId/{id}")
     public ResponseEntity<List<Article>> getCategoryArticles(@PathVariable int id) {
-        List<Article> returnCategoriesList = new ArrayList<>();
-        try {
-            returnCategoriesList = postsRepository.getCategoryArticles(id);
-            // logger.info(returnCategoriesList);
-            if (returnCategoriesList.size() > 0) {
-                return new ResponseEntity<>(returnCategoriesList, HttpStatus.OK);
-            } else {
-                return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
-            }
-        } catch (Exception e) {
-            // logger.info(">===>> PostsController /articles/categoryId/ ERRORs: " + e.getMessage());
-            return new ResponseEntity<>(null, HttpStatus.INTERNAL_SERVER_ERROR);
+        List<Article> returnCategoriesList = postsRepository.getCategoryArticles(id);
+        if (returnCategoriesList.size() > 0) {
+            return new ResponseEntity<>(returnCategoriesList, HttpStatus.OK);
+        } else {
+            return new ResponseEntity<>(null, HttpStatus.NOT_FOUND);
         }
     }
 
@@ -150,14 +128,12 @@ public class PostsController {
         }
     }
 
+    // 261217 - The repository returns the new article or throws (ApiExceptionHandler: e.g. 409
+    // for a duplicate slug). Before: 501 for any database error.
     @PostMapping(value = "/articles")
     public ResponseEntity<ArticleDTO> addArticle(@RequestBody Article article) {
-            ArticleDTO addedArticle = postsRepository.addArticle(article);
-            if (addedArticle != null) {
-                return new ResponseEntity<>(addedArticle, HttpStatus.OK);
-            } else {
-                return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
-            }
+        ArticleDTO addedArticle = postsRepository.addArticle(article);
+        return new ResponseEntity<>(addedArticle, HttpStatus.OK);
     }
     
     @PatchMapping(value = "/articles")
@@ -166,7 +142,7 @@ public class PostsController {
         if (updatedArticle != null) {
             return new ResponseEntity<>(updatedArticle, HttpStatus.OK);
         } else {
-            return new ResponseEntity<>(HttpStatus.NOT_IMPLEMENTED);
+            return new ResponseEntity<>(HttpStatus.NOT_FOUND);   // 261217 - no article with this articleUUID (was 501)
         }
     }
 

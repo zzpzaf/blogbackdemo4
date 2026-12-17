@@ -2,11 +2,11 @@
     "configurations": [
         {
             "type": "java",
-            "name": "Spring Boot-Blogbackdemo2Application<blogbackdemo2>",
+            "name": "Spring Boot-Blogbackdemo4Application<blogbackdemo4>",
             "request": "launch",
             "cwd": "${workspaceFolder}",
-            "mainClass": "com.zzpzaf.se.blogbackdemo2.Blogbackdemo2Application",
-            "projectName": "blogbackdemo2",
+            "mainClass": "com.zzpzaf.se.blogbackdemo4.Blogbackdemo4Application",
+            "projectName": "blogbackdemo4",
             "args": "",
             "envFile": "${workspaceFolder}/.env"
         }
