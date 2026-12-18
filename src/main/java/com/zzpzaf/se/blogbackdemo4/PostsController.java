@@ -5,6 +5,9 @@ package com.zzpzaf.se.blogbackdemo4;
 //          log line). The single-item GETs answer 404 when the repository returns null (before:
 //          200 with an empty object). PATCH answers 404 for an unknown articleUUID (before: 501).
 //          Lists still answer 404 when they are empty (the frontend expects it, backlog B5).
+// 261218 - W2 (net2/docs/general/UUIDs.md §7.4): POST /articles answers 201 Created for a new post
+//          and 200 OK when the same request (same articleClientUUID, same user) is sent again
+//          and the stored post is returned. Before: 200 in both cases.
 
 import org.apache.commons.logging.Log;
 import org.apache.commons.logging.LogFactory;
@@ -132,8 +135,9 @@ public class PostsController {
     // for a duplicate slug). Before: 501 for any database error.
     @PostMapping(value = "/articles")
     public ResponseEntity<ArticleDTO> addArticle(@RequestBody Article article) {
-        ArticleDTO addedArticle = postsRepository.addArticle(article);
-        return new ResponseEntity<>(addedArticle, HttpStatus.OK);
+        // 261218 - W2: 201 = inserted now; 200 = this form's post was stored by an earlier request.
+        IPostsRepository.AddResult result = postsRepository.addArticle(article);
+        return new ResponseEntity<>(result.article(), result.created() ? HttpStatus.CREATED : HttpStatus.OK);
     }
     
     @PatchMapping(value = "/articles")

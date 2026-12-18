@@ -14,6 +14,8 @@ package com.zzpzaf.se.blogbackdemo4;
 //          returned (nothing is inserted), but only to the same user; for another user it
 //          throws ClientUuidConflictException (409). The database's unique key on
 //          articleClientUUID (261218_add_keys.sql) covers two requests at the same moment.
+// 261218 - W2 (UUIDs.md §7.4): addArticle() returns AddResult: created = true after the INSERT,
+//          false when the stored article is returned. The controller answers 201 or 200.
 
 import java.util.List;
 import java.util.Locale;
@@ -147,7 +149,7 @@ public class PostsRepository implements IPostsRepository {
 
     @Override
     @Transactional(rollbackFor = java.lang.Exception.class)
-    public ArticleDTO addArticle(Article newArticle) {
+    public AddResult addArticle(Article newArticle) {
         // 261218 - B4: 1. The UUID: the browser's (if it is a version-4 UUID) or a new one.
         String sent = newArticle.getArticleClientUUID();
         String uuid = clientUuidOrNull(sent);
@@ -213,7 +215,7 @@ public class PostsRepository implements IPostsRepository {
             throw new IllegalStateException("addArticle: the new article cannot be read back (userId " + newArticle.getUserId() + ")");
         }
         logger.info(">===>> PostsRepository - addArticle() - added: slug=" + added.getArticleSlug());
-        return added;
+        return new AddResult(added, true);   // 261218 - W2: inserted now -> 201
     }
 
 
@@ -229,12 +231,13 @@ public class PostsRepository implements IPostsRepository {
      * again only if the same user sent it: then return the stored article (the first request
      * wins; nothing is inserted). Another user must never get it: 409.
      * (Until the login exists, backlog B11, userId comes from the request body.)
+     * 261218 - W2: returns AddResult with created = false (the controller answers 200).
      */
-    private ArticleDTO sameUserOrConflict(ArticleDTO existing, Article newArticle, String when) {
+    private AddResult sameUserOrConflict(ArticleDTO existing, Article newArticle, String when) {
         if (existing.getUserId() == newArticle.getUserId()) {
             logger.info(">===>> PostsRepository - addArticle() - the same request again (" + when
                     + "): returned the existing article id=" + existing.getArticleId() + ", nothing inserted");
-            return existing;
+            return new AddResult(existing, false);
         }
         throw new ClientUuidConflictException("addArticle: articleClientUUID belongs to article id="
                 + existing.getArticleId() + " of userId " + existing.getUserId()
