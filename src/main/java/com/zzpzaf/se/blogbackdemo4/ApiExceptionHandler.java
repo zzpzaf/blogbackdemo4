@@ -9,6 +9,8 @@
 //                  other DataIntegrityViolationException (e.g. a missing
 //                  required field, a value too long)                     -> 400 Bad Request
 //                  any other DataAccessException (DB down, bad SQL)       -> 500, ERROR log with stack
+//                  ClientUuidConflictException (B4: a new post's client UUID
+//                  belongs to another user's article)                    -> 409 Conflict
 //                  The answer body is a short JSON (timestamp, status, error, message, path),
 //                  like Spring Boot's own error answer. It never contains SQL text or data.
 //                  Other exceptions (bad JSON, wrong method, ...) keep Spring's own handling.
@@ -17,6 +19,8 @@
 // DOCS (net2/docs/architecture) – ARCHITECTURE_v17.md §3.2 (endpoints and answers),
 //                  §3.3 (data access), §6.9 (the risk this fixes)
 // ---------------------------------------------------------------
+// 261218 - Added the 409 handler for ClientUuidConflictException (backlog B4,
+//          net2/docs/general/UUIDs.md).
 package com.zzpzaf.se.blogbackdemo4;
 
 import java.time.OffsetDateTime;
@@ -46,6 +50,15 @@ public class ApiExceptionHandler {
         logger.warn(where(req) + " 409 duplicate key: " + rootMessage(e));
         return answer(HttpStatus.CONFLICT,
                 "A record with the same unique value (for example the same slug) already exists.", req);
+    }
+
+    // 261218 - B4: the client UUID of a new post belongs to another user's article. The other
+    // article is never returned to this user; nothing is inserted.
+    @ExceptionHandler(ClientUuidConflictException.class)
+    public ResponseEntity<Map<String, Object>> clientUuidConflict(ClientUuidConflictException e, HttpServletRequest req) {
+        logger.warn(where(req) + " 409 " + e.getMessage());
+        return answer(HttpStatus.CONFLICT,
+                "This articleClientUUID already belongs to another article. Open a new form and try again.", req);
     }
 
     // Must stay after duplicateKey: DuplicateKeyException is a DataIntegrityViolationException,
