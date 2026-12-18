@@ -11,6 +11,12 @@
 
  ----------------------------------------------------------------------------
  Last update: 241122 - PZ
+ 261218 - OUT OF DATE (noted while schema.sql was rewritten; nothing below was changed).
+          Do not run this file against the current schema.sql: it inserts into the old
+          tables `testcategories` and `testarticles`, it gives no cont_type_id (now
+          NOT NULL) and no articleClientUUID (NOT NULL, unique), and it has no
+          content_types rows. The real data is in the database backups
+          (net2/database/data/backups/). A new seed file is a separate task.
  -----------------------------------------------------------------------------
 */
 
