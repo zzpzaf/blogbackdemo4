@@ -23,6 +23,8 @@
 //          net2/docs/general/UUIDs.md).
 // 261219 - Added the 400 handler for InvalidArticleException (an id below 1 in the request
 //          body, e.g. userId -1; before: 500 "Out of range value" from the database).
+// 261219 - Added the handler for GistException (backlog B8, GET /blogapi/gists/{id}): the
+//          status that the exception carries (400, 404, 413, 429, 502, 503, 504) and its message.
 package com.zzpzaf.se.blogbackdemo4;
 
 import java.time.OffsetDateTime;
@@ -69,6 +71,14 @@ public class ApiExceptionHandler {
     public ResponseEntity<Map<String, Object>> invalidArticle(InvalidArticleException e, HttpServletRequest req) {
         logger.warn(where(req) + " 400 " + e.getMessage());
         return answer(HttpStatus.BAD_REQUEST, e.getMessage(), req);
+    }
+
+    // 261219 - B8: GET /blogapi/gists/{id} failed (a wrong id, an unknown Gist, a limit,
+    // GitHub slow or down). The message is our own text, so it is safe to send.
+    @ExceptionHandler(GistException.class)
+    public ResponseEntity<Map<String, Object>> gist(GistException e, HttpServletRequest req) {
+        logger.warn(where(req) + " " + e.getStatus().value() + " " + e.getMessage());
+        return answer(e.getStatus(), e.getMessage(), req);
     }
 
     // Must stay after duplicateKey: DuplicateKeyException is a DataIntegrityViolationException,

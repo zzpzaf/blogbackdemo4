@@ -28,6 +28,8 @@
 //                  frontend/logging-design.md §13 (§13.7: body size, broken JSON);
 //                  general/backlog.md B2
 // ---------------------------------------------------------------
+// 261219 - clientIp() is package-visible now, because GistController (backlog B8) needs the
+//          same client address for its own limit.
 package com.zzpzaf.se.blogbackdemo4;
 
 import java.io.IOException;
@@ -120,7 +122,8 @@ public class ClientLogController {
     }
 
     /** The client's address: X-Real-IP from NGINX if it looks like an address, else the socket address. */
-    private static String clientIp(HttpServletRequest req) {
+    // 261219 - Package-visible (was private): GistController uses it too (B8).
+    static String clientIp(HttpServletRequest req) {
         String header = req.getHeader("X-Real-IP");
         if (header != null && IP_PATTERN.matcher(header).matches()) {
             return header;
