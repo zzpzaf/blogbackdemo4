@@ -21,6 +21,8 @@
 // ---------------------------------------------------------------
 // 261218 - Added the 409 handler for ClientUuidConflictException (backlog B4,
 //          net2/docs/general/UUIDs.md).
+// 261219 - Added the 400 handler for InvalidArticleException (an id below 1 in the request
+//          body, e.g. userId -1; before: 500 "Out of range value" from the database).
 package com.zzpzaf.se.blogbackdemo4;
 
 import java.time.OffsetDateTime;
@@ -59,6 +61,14 @@ public class ApiExceptionHandler {
         logger.warn(where(req) + " 409 " + e.getMessage());
         return answer(HttpStatus.CONFLICT,
                 "This articleClientUUID already belongs to another article. Open a new form and try again.", req);
+    }
+
+    // 261219 - A wrong value in the request body that our own code found (e.g. userId -1).
+    // The message is our own text (it names the field), so it is safe to send.
+    @ExceptionHandler(InvalidArticleException.class)
+    public ResponseEntity<Map<String, Object>> invalidArticle(InvalidArticleException e, HttpServletRequest req) {
+        logger.warn(where(req) + " 400 " + e.getMessage());
+        return answer(HttpStatus.BAD_REQUEST, e.getMessage(), req);
     }
 
     // Must stay after duplicateKey: DuplicateKeyException is a DataIntegrityViolationException,
