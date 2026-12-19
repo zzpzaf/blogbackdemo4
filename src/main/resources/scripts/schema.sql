@@ -16,8 +16,8 @@
           Before, the file created `testcategories`, and `articles` had no
           cont_type_id, no articleClientUUID, a 300-character slug, no ON UPDATE
           clause and no BEFORE_ARTICLE_UPDATE trigger.
-          New in the database too (one-time script 261218_add_keys.sql in
-          net2/database/data/backups/):
+          New in the database too (one-time script 261218_add_keys.sql, in this
+          folder):
           - articles.cont_type_id is NOT NULL (before: DEFAULT NULL);
           - a unique key on articles.articleClientUUID (backlog B4);
           - foreign keys from articles to categories, users and content_types
@@ -25,6 +25,21 @@
             type that still has articles cannot be deleted.
           Removed: BEGIN/COMMIT (in MariaDB each CREATE/DROP TABLE commits by itself)
           and the broken `--@` and `--DELIMITER @` lines.
+ 261219 - The "last modified" time of an article is fixed (one-time script
+          261219_fix_article_update_trigger.sql, in this folder,
+          docs: net2/docs/database/articles-update-trigger.md, option B):
+          - articleLastUpdTimestamp has no ON UPDATE clause any more;
+          - the trigger BEFORE_ARTICLE_UPDATE uses the NULL-safe `<=>` and
+            CURRENT_TIMESTAMP(6). Now the time changes only when the text changes.
+          - SET NAMES utf8mb4 below: a trigger keeps the character set of the client
+            that created it (the plain mariadb client uses latin1). Also run this
+            file as user1, or the triggers get another DEFINER (the account they
+            run as; the database has user1@%). See 261219_fix_trigger_charset_definer.sql.
+ 261219 - Moved by Panos from src/main/resources/ to src/main/resources/scripts/, with
+          data.sql and the one-time database scripts: all database scripts are kept
+          here from now on. Spring looks for schema.sql and data.sql only in the
+          root of the classpath, so it would not run them even with
+          spring.sql.init.mode=always.
  -----------------------------------------------------------------------------
  HOW TO USE
  - Spring does NOT run this file (application.properties: spring.sql.init.mode=never).
@@ -33,12 +48,16 @@
    docker compose exec -T database mariadb-dump -u root -p --databases testblog2
  - The statement separator is @ (spring.sql.init.separator=@), because the
    triggers have ; inside them. In the mariadb client run it after: DELIMITER @
- - Seed data: data.sql (out of date, see its header).
+ - Seed data: data.sql in this folder (out of date, see its header).
+ - The one-time scripts YYMMDD_*.sql in this folder changed the live database;
+   this file describes the state after all of them.
  -----------------------------------------------------------------------------
 */
 
 
 USE `testblog2`;
+@
+SET NAMES utf8mb4 COLLATE utf8mb4_unicode_ci;
 @
 
 -- -----------------------------------------------------------------------
@@ -108,8 +127,9 @@ CREATE TABLE `content_types` (
 -- ------------------------------------
 -- articleClientUUID: a UUID for the new post (backlog B4); unique, so the same
 --   new post cannot be stored twice.
--- articleLastUpdTimestamp: ON UPDATE sets it on EVERY update of the row (see the
---   note at the trigger BEFORE_ARTICLE_UPDATE below).
+-- articleLastUpdTimestamp: a new post gets the creation time (DEFAULT). After that,
+--   ONLY the trigger BEFORE_ARTICLE_UPDATE below changes it (no ON UPDATE clause,
+--   261219), so it changes only when the text of the post changes.
 CREATE TABLE `articles` (
   `articleId` int(10) unsigned NOT NULL AUTO_INCREMENT,
   `categoryId` int(10) unsigned NOT NULL,
@@ -122,7 +142,7 @@ CREATE TABLE `articles` (
   `articleClientUUID` varchar(36) NOT NULL,
   `articleUUID` varchar(36) NOT NULL DEFAULT uuid(),
   `articleCreationTimestamp` timestamp(6) NULL DEFAULT current_timestamp(6),
-  `articleLastUpdTimestamp` timestamp(6) NULL DEFAULT current_timestamp(6) ON UPDATE current_timestamp(6),
+  `articleLastUpdTimestamp` timestamp(6) NULL DEFAULT current_timestamp(6),
   `articleSlug` varchar(500) DEFAULT NULL,
   `articleDescription` varchar(250) DEFAULT NULL,
   PRIMARY KEY (`articleId`),
@@ -164,27 +184,29 @@ END;
 
 
 -- ------------------------------------------------------------------------------
--- Trigger: update time of an article (as it is in the database since 2025-06-25)
+-- Trigger: update time of an article (since 2025-06-25; fixed 261219)
 -- ------------------------------------------------------------------------------
--- 261218 - KNOWN PROBLEMS (not changed here; documented only):
---   1. The column already has ON UPDATE current_timestamp(6), so the time changes
---      on EVERY update (for example when only categoryId changes), not only when
---      the text changes, which is what this trigger wants.
---   2. `<>` with NULL is never true: a change from NULL to a text (for example in
---      articleDescription) is not seen by the IF.
---   3. CURRENT_TIMESTAMP has no microseconds; the column has 6 digits.
+-- It sets articleLastUpdTimestamp only when the title, subtitle, slug, description
+-- or content changes. A change of only the category, the status etc. keeps the time.
+-- 261219 - Fixed the 3 problems found on 261218 (net2/docs/database/
+--          articles-update-trigger.md):
+--   1. The column's ON UPDATE clause changed the time on EVERY update -> removed
+--      from the column (above).
+--   2. `<>` does not see a change from or to NULL -> NOT (a <=> b), the NULL-safe
+--      comparison (NULL <=> NULL is true, NULL <=> 'x' is false).
+--   3. CURRENT_TIMESTAMP had whole seconds only -> CURRENT_TIMESTAMP(6), with
+--      microseconds, as the column.
 CREATE TRIGGER `BEFORE_ARTICLE_UPDATE`
 BEFORE UPDATE ON `articles`
 FOR EACH ROW
 BEGIN
-    IF
-        NEW.articleTitle <> OLD.articleTitle OR
-        NEW.articleSubTitle <> OLD.articleSubTitle OR
-        NEW.articleSlug <> OLD.articleSlug OR
-        NEW.articleDescription <> OLD.articleDescription OR
-        NEW.articleContent <> OLD.articleContent
+    IF  NOT (NEW.articleTitle       <=> OLD.articleTitle)
+     OR NOT (NEW.articleSubTitle    <=> OLD.articleSubTitle)
+     OR NOT (NEW.articleSlug        <=> OLD.articleSlug)
+     OR NOT (NEW.articleDescription <=> OLD.articleDescription)
+     OR NOT (NEW.articleContent     <=> OLD.articleContent)
     THEN
-        SET NEW.articleLastUpdTimestamp = CURRENT_TIMESTAMP;
+        SET NEW.articleLastUpdTimestamp = CURRENT_TIMESTAMP(6);
     END IF;
 END;
 @

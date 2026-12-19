@@ -17,6 +17,8 @@
           NOT NULL) and no articleClientUUID (NOT NULL, unique), and it has no
           content_types rows. The real data is in the database backups
           (net2/database/data/backups/). A new seed file is a separate task.
+ 261219 - Moved by Panos from src/main/resources/ to src/main/resources/scripts/ (with
+          schema.sql). Spring does not look for it there.
  -----------------------------------------------------------------------------
 */
 
