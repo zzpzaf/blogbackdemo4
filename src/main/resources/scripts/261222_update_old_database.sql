@@ -26,11 +26,14 @@
 --                  If it stops at step 6, a count is not 0: correct these rows and run it again.
 -- NOT NEEDED     – for a database built with the current schema.sql, or one that already had
 --                  261218_add_keys.sql and the two 261219_*.sql scripts.
--- HOW TO RUN     – FIRST a backup, for example from the net2 folder:
---                    docker compose exec -T database mariadb-dump -u root -p --databases testblog2 > backup.sql
---                  Then, as root, from the backend repo folder (blogbackdemo4):
---                    docker compose -f ~/DOCKER_SHARE1/net2/docker-compose.yaml exec -T database \
---                      mariadb -u root -p testblog2 < src/main/resources/scripts/261222_update_old_database.sql
+-- HOW TO RUN     – From the net2 folder (docker-compose.yaml). FIRST a backup:
+--                    docker compose exec database sh -c "mariadb-dump -u root -p --databases testblog2 > /tmp/backup.sql"
+--                    docker compose cp database:/tmp/backup.sql ./backup.sql
+--                  Then copy this script into the container, and run it as root:
+--                    docker compose cp <this file> database:/tmp/update.sql
+--                    docker compose exec database mariadb -u root -p testblog2 -e "source /tmp/update.sql"
+--                  (Not "exec -T ... mariadb -p < file": without a terminal, the client reads
+--                  the first line of the file as the password.)
 --                  Step 1 must show user1 with Host '%'. If your backend uses another account,
 --                  change `user1`@`%` in step 7 first (a trigger with a missing DEFINER fails).
 -- UNDO           – Restore the backup.

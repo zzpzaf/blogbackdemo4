@@ -186,8 +186,9 @@ them yourself, as the database `root` user:
 Example (from this project folder, with the Docker stack running):
 
 ```bash
-docker compose -f ~/DOCKER_SHARE1/net2/docker-compose.yaml exec -T database \
-  mariadb -u root -p testblog2 < src/main/resources/scripts/<file>.sql
+docker compose -f ~/DOCKER_SHARE1/net2/docker-compose.yaml cp src/main/resources/scripts/<file>.sql database:/tmp/script.sql
+docker compose -f ~/DOCKER_SHARE1/net2/docker-compose.yaml exec database \
+  mariadb -u root -p testblog2 -e "source /tmp/script.sql"
 ```
 
 **Back up the database before you run a script that changes it:**
