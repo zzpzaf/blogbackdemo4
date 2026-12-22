@@ -2,14 +2,18 @@
 -- 261218 - Created (backend schema.sql update, architecture §5.1 #7 and §6.11; backlog B4).
 -- 261219 - Moved by Panos from net2/database/data/backups/ (git-ignored) to the backend repo,
 --          src/main/resources/scripts/ (in git); the paths below are updated.
+-- 261222 - Corrected step 1 below: MariaDB 11.5.2 does NOT always refuse the ALTER for a wrong row.
+--          Only the text changed. For a database from the older posts use
+--          261222_update_old_database.sql instead (it stops by itself).
 -- ---------------------------------------------------------------
 -- PURPOSE        – The real database testblog2 has no foreign keys, articles.cont_type_id
 --                  allows NULL, and articleClientUUID is not unique. This ONE-TIME script
 --                  changes the existing table `articles` (it keeps all rows), so that the
 --                  database matches the new backend schema.sql.
 -- WHAT IT DOES   – 1. Checks (SELECT only): rows that would break the new rules. Every
---                     count must be 0. If one is not 0, the ALTER below fails and changes
---                     nothing.
+--                     count must be 0. If one is not 0, STOP and correct the rows first: with
+--                     innodb_alter_copy_bulk = ON (the default in 11.5.2) MariaDB adds a foreign
+--                     key without checking the existing rows (MariaDB bug MDEV-34756).
 --                  2. ONE ALTER TABLE (InnoDB does it as one operation: all or nothing):
 --                     - cont_type_id NOT NULL (before: DEFAULT NULL);
 --                     - UNIQUE KEY articleClientUUID (backlog B4);

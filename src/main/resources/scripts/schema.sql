@@ -51,6 +51,8 @@
  - Seed data: data.sql in this folder (out of date, see its header).
  - The one-time scripts YYMMDD_*.sql in this folder changed the live database;
    this file describes the state after all of them.
+ - 261222 - A database from the older blog posts (no cont_type_id, no articleClientUUID):
+   261222_update_old_database.sql updates it to this state and keeps the rows.
  -----------------------------------------------------------------------------
 */
 

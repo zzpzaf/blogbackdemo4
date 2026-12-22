@@ -181,6 +181,7 @@ them yourself, as the database `root` user:
 | `261218_add_keys.sql` | one-time script: the foreign keys and unique keys |
 | `261219_fix_article_update_trigger.sql` | one-time script: the "last modified" trigger |
 | `261219_fix_trigger_charset_definer.sql` | one-time script: the trigger's character set and owner |
+| `261222_update_old_database.sql` | updates a database from the older blog posts to the structure of `schema.sql`, and keeps its rows |
 
 Example (from this project folder, with the Docker stack running):
 

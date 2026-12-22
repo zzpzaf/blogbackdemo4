@@ -25,6 +25,7 @@
 //          body, e.g. userId -1; before: 500 "Out of range value" from the database).
 // 261219 - Added the handler for GistException (backlog B8, GET /blogapi/gists/{id}): the
 //          status that the exception carries (400, 404, 413, 429, 502, 503, 504) and its message.
+// 261222 - Comment corrected at dataIntegrity(): the order of the methods does not matter.
 package com.zzpzaf.se.blogbackdemo4;
 
 import java.time.OffsetDateTime;
@@ -81,8 +82,8 @@ public class ApiExceptionHandler {
         return answer(e.getStatus(), e.getMessage(), req);
     }
 
-    // Must stay after duplicateKey: DuplicateKeyException is a DataIntegrityViolationException,
-    // and Spring picks the most specific handler.
+    // DuplicateKeyException is also a DataIntegrityViolationException, but it goes to duplicateKey():
+    // Spring picks the most specific handler (the order of the methods does not matter).
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, Object>> dataIntegrity(DataIntegrityViolationException e, HttpServletRequest req) {
         logger.warn(where(req) + " 400 data integrity: " + rootMessage(e));
